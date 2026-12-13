@@ -22,77 +22,29 @@ export default {
         </main>
         <main v-else class="page-list">
             <div class="list-container">
-                <div class="list-tabs" style="display: flex; width: 100%; background: var(--color-background-hover); border-radius: 4px; padding: 4px; margin-bottom: 15px; box-sizing: border-box;">
-                    <button @click="currentTab = 'ranked'; selectedIndex = 0;" 
-                            :style="{ flex: 1, padding: '8px', border: 'none', background: currentTab === 'ranked' ? 'var(--color-primary)' : 'transparent', color: currentTab === 'ranked' ? 'var(--color-on-primary)' : 'var(--color-on-background)', cursor: 'pointer', borderRadius: '4px', fontWeight: '600' }">
-                        <span class="type-label-lg">Ranked</span>
-                    </button>
-                    <button @click="currentTab = 'unverified'; selectedIndex = 0;" 
-                            :style="{ flex: 1, padding: '8px', border: 'none', background: currentTab === 'unverified' ? 'var(--color-primary)' : 'transparent', color: currentTab === 'unverified' ? 'var(--color-on-primary)' : 'var(--color-on-background)', cursor: 'pointer', borderRadius: '4px', fontWeight: '600' }">
-                        <span class="type-label-lg">Unverified</span>
-                    </button>
-                </div>
-
-                <table class="list" v-if="currentTab === 'ranked'">
-                    <template v-for="(level, i) in rankedList">
-                        <tr v-if="i === 0">
-                            <td colspan="2" style="text-align: center; padding: 20px 0 10px 0; color: var(--color-on-background); opacity: 1;">
-                                <span class="type-label-lg" style="font-weight: 500;">Main List</span>
-                            </td>
-                        </tr>
-                        <tr v-if="i === 10">
-                            <td colspan="2" style="text-align: center; padding: 30px 0 10px 0; color: var(--color-on-background); opacity: 1;">
-                                <span class="type-label-lg" style="font-weight: 500;">Extended List</span>
-                            </td>
-                        </tr>
-                        <tr v-if="i === 20">
-                            <td colspan="2" style="text-align: center; padding: 30px 0 10px 0; color: var(--color-on-background); opacity: 1;">
-                                <span class="type-label-lg" style="font-weight: 500;">Legacy List</span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="rank">
-                                <p v-if="i + 1 <= 20" class="type-label-lg">#{{ i + 1 }}</p>
-                                <p v-else class="type-label-lg">Legacy</p>
-                            </td>
-                            <td class="level" :class="{ 'active': selectedIndex == i, 'error': !level }">
-                                <button @click="selectedIndex = i">
-                                    <span class="type-label-lg">{{ level?.name || 'Error Loading' }}</span>
-                                </button>
-                            </td>
-                        </tr>
-                    </template>
-                </table>
-
-                <table class="list" v-if="currentTab === 'unverified'">
-                    <tr v-if="unverifiedList.length === 0">
-                        <td style="text-align: center; padding: 20px; opacity: 0.5;">
-                            <span class="type-label-lg">No unverified levels.</span>
+                <table class="list" v-if="list">
+                    <tr v-for="([level, err], i) in list">
+                        <td class="rank">
+                            <p v-if="i + 1 <= 150" class="type-label-lg">#{{ i + 1 }}</p>
+                            <p v-else class="type-label-lg">Legacy</p>
+                        </td>
+                        <td class="level" :class="{ 'active': selected == i, 'error': !level }">
+                            <button @click="selected = i">
+                                <span class="type-label-lg">{{ level?.name || \`Error (\${err}.json)\` }}</span>
+                            </button>
                         </td>
                     </tr>
-                    <template v-else v-for="(level, i) in unverifiedList">
-                        <tr>
-                            <td class="rank">
-                                <p class="type-label-lg">—</p>
-                            </td>
-                            <td class="level" :class="{ 'active': selectedIndex == i, 'error': !level }">
-                                <button @click="selectedIndex = i">
-                                    <span class="type-label-lg">{{ level?.name || 'Error Loading' }}</span>
-                                </button>
-                            </td>
-                        </tr>
-                    </template>
                 </table>
             </div>
             <div class="level-container">
                 <div class="level" v-if="level">
                     <h1>{{ level.name }}</h1>
-                    <LevelAuthors :author="level.author || ''" :creators="level.creators || []" :verifier="level.verifier || ''"></LevelAuthors>
-                    <iframe v-if="video" class="video" id="videoframe" :src="video" frameborder="0"></iframe>
+                    <LevelAuthors :author="level.author" :creators="level.creators" :verifier="level.verifier"></LevelAuthors>
+                    <iframe class="video" id="videoframe" :src="video" frameborder="0"></iframe>
                     <ul class="stats">
                         <li>
                             <div class="type-title-sm">Points when completed</div>
-                            <p>{{ score(currentTab === 'ranked' ? selectedIndex + 1 : 100, 100, level.percentToQualify || 100) }}</p>
+                            <p>{{ score(selected + 1, 100, level.percentToQualify) }}</p>
                         </li>
                         <li>
                             <div class="type-title-sm">ID</div>
@@ -104,12 +56,10 @@ export default {
                         </li>
                     </ul>
                     <h2>Records</h2>
-                    <p v-if="currentTab === 'unverified'">This level is currently unverified.</p>
-                    <p v-else-if="selectedIndex + 1 <= 10"><strong>{{ level.percentToQualify }}%</strong> or better to qualify</p>
-                    <p v-else-if="selectedIndex + 1 <= 20"><strong>100%</strong> or better to qualify</p>
+                    <p v-if="selected + 1 <= 75"><strong>{{ level.percentToQualify }}%</strong> or better to qualify</p>
+                    <p v-else-if="selected +1 <= 150"><strong>100%</strong> or better to qualify</p>
                     <p v-else>This level does not accept new records.</p>
-                    
-                    <table class="records" v-if="level.records && level.records.length > 0">
+                    <table class="records">
                         <tr v-for="record in level.records" class="record">
                             <td class="percent">
                                 <p>{{ record.percent }}%</p>
@@ -125,17 +75,18 @@ export default {
                             </td>
                         </tr>
                     </table>
-                    <p v-else style="opacity: 0.6; padding: 10px 0;">No records established yet.</p>
                 </div>
                 <div v-else class="level" style="height: 100%; justify-content: center; align-items: center;">
                     <p>(ノಠ益ಠ)ノ彡┻━┻</p>
                 </div>
             </div>
-
             <div class="meta-container">
                 <div class="meta">
                     <div class="errors" v-show="errors.length > 0">
                         <p class="error" v-for="error of errors">{{ error }}</p>
+                    </div>
+                    <div class="og">
+                        <p class="type-label-md">Website layout made by <a href="https://tsl.pages.dev/" target="_blank">TheShittyList</a></p>
                     </div>
                     <template v-if="editors">
                         <h3>List Editors</h3>
@@ -189,28 +140,16 @@ export default {
         list: [],
         editors: [],
         loading: true,
-        selectedIndex: 0,
-        currentTab: 'ranked',
+        selected: 0,
         errors: [],
         roleIconMap,
         store
     }),
     computed: {
-        rankedList() {
-            return this.list ? this.list.filter(([lvl]) => lvl && lvl.verifier).map(([lvl]) => lvl) : [];
-        },
-        unverifiedList() {
-            return this.list ? this.list.filter(([lvl]) => lvl && !lvl.verifier).map(([lvl]) => lvl) : [];
-        },
         level() {
-            const activeList = this.currentTab === 'ranked' ? this.rankedList : this.unverifiedList;
-            return activeList && activeList[this.selectedIndex] ? activeList[this.selectedIndex] : null;
+            return this.list[this.selected][0];
         },
         video() {
-            if (!this.level || (!this.level.verification && !this.level.showcase)) {
-                return null;
-            }
-
             if (!this.level.showcase) {
                 return embed(this.level.verification);
             }
@@ -223,19 +162,22 @@ export default {
         },
     },
     async mounted() {
-        const fetched = await fetchList();
+        // Hide loading spinner
+        this.list = await fetchList();
         this.editors = await fetchEditors();
 
-        if (!fetched) {
+        // Error handling
+        if (!this.list) {
             this.errors = [
                 "Failed to load list. Retry in a few minutes or notify list staff.",
             ];
         } else {
-            this.list = fetched;
             this.errors.push(
                 ...this.list
                     .filter(([_, err]) => err)
-                    .map(([_, err]) => `Failed to load level. (${err}.json)`)
+                    .map(([_, err]) => {
+                        return `Failed to load level. (${err}.json)`;
+                    })
             );
             if (!this.editors) {
                 this.errors.push("Failed to load list editors.");
